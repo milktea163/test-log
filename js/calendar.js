@@ -479,74 +479,296 @@ function updateCountdownPeriod(v){
 
   renderCalendar();
 }
-function openReportModal(){renderReflectionList();document.getElementById('reportModal').classList.add('open')}
-function renderReflectionList(){
- const root=document.getElementById('reflection-list'),modalRoot=document.getElementById('test-period-list');root.innerHTML='';modalRoot.innerHTML='';
- if(!db.testPeriods.length){root.innerHTML='<div class="empty">まだテスト期間が登録されていません。<br>「テスト日程を登録」から登録できます。</div>';modalRoot.innerHTML='<div class="empty">「テスト日程を登録」からテスト期間を登録すると、ここから振り返りができます。</div>';return}
- db.testPeriods.forEach(t=>{
-  const wrap=document.createElement('div');wrap.className='test-item';
-  const b=document.createElement('button');b.className='secondary open-test';b.innerHTML=`<strong>${escapeHTML(t.name)}</strong><br><span style="font-size:.75rem">${escapeHTML(t.start)} ～ ${escapeHTML(t.end)}</span>`;b.onclick=()=>openTestDetail(t.id);
-  const del=document.createElement('button');del.className='danger';del.textContent='削除';del.onclick=()=>deleteTestPeriod(t.id);wrap.append(b,del);root.appendChild(wrap);
-  modalRoot.appendChild(wrap.cloneNode(true));const last=modalRoot.lastChild;last.querySelector('.open-test').onclick=()=>openTestDetail(t.id);last.querySelector('.danger').onclick=()=>deleteTestPeriod(t.id);
- })
+
+/* ========================================
+   振り返り画面：1画面レイアウト
+======================================== */
+
+let reflectionSelectedTestId = '';
+
+function openReportModal(){
+  showScreen('reflection');
+  renderReflectionList();
 }
-function deleteTestPeriod(id){
+
+/* 振り返り画面の描画 */
+function renderReflectionList(){
+
+  const root=document.getElementById('reflection-list');
+  if(!root)return;
+
+  const tests=db.testPeriods||[];
+
+  if(!tests.length){
+    reflectionSelectedTestId='';
+
+    root.innerHTML=`
+      <div class="reflection-empty">
+        <div class="reflection-empty-icon">📅</div>
+        <strong>まだテスト日程がありません</strong>
+        <p>カレンダーからテスト日程を登録すると、ここで振り返りができます。</p>
+        <button class="primary" onclick="goCalendarRegister()">
+          ＋ テスト日程を登録
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // 選択中のテストが削除されていた場合は先頭を選択
+  if(!tests.some(t=>t.id===reflectionSelectedTestId)){
+    reflectionSelectedTestId=tests[0].id;
+  }
+
+  const options=tests.map(t=>`
+    <option value="${escapeHTML(t.id)}"
+      ${t.id===reflectionSelectedTestId?'selected':''}>
+      ${escapeHTML(t.name)}
+    </option>
+  `).join('');
+
+  root.innerHTML=`
+    <div class="reflection-selector">
+      <label for="reflectionTestSelect">振り返るテスト</label>
+      <select id="reflectionTestSelect">
+        ${options}
+      </select>
+      <p class="reflection-selector-date" id="reflectionTestDate"></p>
+    </div>
+
+    <div id="reflectionDetailContent"></div>
+  `;
+
+  const select=document.getElementById('reflectionTestSelect');
+
+  select.addEventListener('change',function(){
+    reflectionSelectedTestId=this.value;
+    renderReflectionDetail(this.value);
+  });
+
+  renderReflectionDetail(reflectionSelectedTestId);
+}
+
+/* 選択したテストの内容を表示 */
+function renderReflectionDetail(id){
+
+  const root=document.getElementById('reflectionDetailContent');
+  const dateRoot=document.getElementById('reflectionTestDate');
+
+  if(!root)return;
 
   const t=db.testPeriods.find(x=>x.id===id);
-  if(!t)return;
 
-  if(!confirm(
-    `「${t.name}」を削除しますか？\n`+
-    'このテストの攻略タスクと振り返りも関連付けが解除されます。'
-  )){
+  if(!t){
+    root.innerHTML='<div class="empty">テストが見つかりません。</div>';
     return;
   }
 
-  const previousDb=cloneDb();
+  if(!t.reflections)t.reflections={};
 
-  db.testPeriods=db.testPeriods.filter(x=>x.id!==id);
+  const totals=getTestSubjectStudyTotals(t);
+  const subjects=subjectsForTest(t);
 
-  delete db.periodTasks[id];
+  let totalSeconds=0;
 
-  if(db.activeRecordTestId===id){
-    db.activeRecordTestId=db.testPeriods[0]?.id||'';
+  subjects.forEach(s=>{
+    totalSeconds+=totals[s.id]||0;
+  });
+
+  const totalMinutes=Math.floor(totalSeconds/60);
+  const totalHours=Math.floor(totalMinutes/60);
+  const remainMinutes=totalMinutes%60;
+
+  const totalTime=totalHours
+    ?`${totalHours}時間${remainMinutes}分`
+    :`${remainMinutes}分`;
+
+  if(dateRoot){
+    dateRoot.textContent=
+      `${formatDateJP(t.start)} ～ ${formatDateJP(t.end)}`;
   }
 
-  if(!saveDbMutation(previousDb)){
-    renderReflectionList();
-    renderRecordTestSelect();
-    return;
-  }
+  const maxSeconds=Math.max(
+    1,
+    ...subjects.map(s=>totals[s.id]||0)
+  );
 
-  renderRecordTestSelect();
-  renderSubjectButtons();
-  renderCalendar();
-  renderReflectionList();
+  let subjectRows='';
 
-  renderHomeStats();
-  renderTimeGrid();
-  updateChart();
-  renderStrategy();
+  subjects.forEach(s=>{
 
-  updateCountdown();
+    const seconds=totals[s.id]||0;
+    const minutes=Math.floor(seconds/60);
+    const hours=Math.floor(minutes/60);
+    const remain=minutes%60;
 
-  showToast('テスト日程を削除しました！');
+    const timeLabel=hours
+      ?`${hours}時間${remain}分`
+      :`${minutes}分`;
+
+    const percent=Math.round(seconds/maxSeconds*100);
+
+    subjectRows+=`
+      <div class="reflection-subject-row">
+        <div class="reflection-subject-heading">
+          <strong>
+            ${escapeHTML(s.icon||'📚')}
+            ${escapeHTML(s.name)}
+          </strong>
+          <span>${timeLabel}</span>
+        </div>
+        <div class="reflection-progress-track">
+          <div
+            class="reflection-progress-fill"
+            style="width:${percent}%;background:${escapeHTML(s.color||'#e99dbd')}">
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  // 詳細な勉強記録
+  let table=`
+    <table class="extended">
+      <tr>
+        <th>教科</th>
+        ${Array.from({length:120},(_,i)=>
+          `<th>${(i+1)%5===0?i+1:''}</th>`
+        ).join('')}
+        <th>合計</th>
+      </tr>
+  `;
+
+  subjects.forEach(s=>{
+
+    const seconds=totals[s.id]||0;
+    const minutes=Math.floor(seconds/60);
+    const blocks=Math.floor(seconds/900);
+
+    table+=`
+      <tr>
+        <td><strong>${escapeHTML(s.name)}</strong></td>
+        ${Array.from({length:120},(_,i)=>`
+          <td>
+            <div class="fill"
+              style="background:${i+1<=blocks
+                ?escapeHTML(s.color||'#e99dbd')
+                :'transparent'}">
+            </div>
+          </td>
+        `).join('')}
+        <td><strong>${minutes}分</strong></td>
+      </tr>
+    `;
+  });
+
+  table+='</table>';
+
+  // 教科ごとの振り返り
+  let reflectionCards='';
+
+  subjects.forEach(s=>{
+
+    const seconds=totals[s.id]||0;
+    const minutes=Math.floor(seconds/60);
+    const hours=Math.floor(minutes/60);
+    const remain=minutes%60;
+
+    const timeLabel=hours
+      ?`${hours}時間${remain}分`
+      :`${minutes}分`;
+
+    const reflectionText=escapeHTML(
+      t.reflections?.[s.id]||''
+    );
+
+    reflectionCards+=`
+      <div class="reflection">
+        <div class="reflection-card-heading">
+          <h3>
+            ${escapeHTML(s.icon||'📚')}
+            ${escapeHTML(s.name)}
+          </h3>
+          <span>${timeLabel}</span>
+        </div>
+
+        <label
+          class="reflection-input-label"
+          for="reflection-${escapeHTML(s.id)}">
+          振り返り
+        </label>
+
+        <textarea
+          id="reflection-${escapeHTML(s.id)}"
+          data-ref="${escapeHTML(s.id)}"
+          placeholder="できたこと・苦手だったこと・次に活かすことを入力しましょう。"
+        >${reflectionText}</textarea>
+      </div>
+    `;
+  });
+
+  root.innerHTML=`
+    <section class="reflection-summary">
+      <h3>📊 テスト期間の勉強結果</h3>
+
+      <div class="reflection-stat-grid">
+        <div class="reflection-stat">
+          <span>総勉強時間</span>
+          <strong>${totalTime}</strong>
+        </div>
+
+        <div class="reflection-stat">
+          <span>対象教科</span>
+          <strong>${subjects.length}教科</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="reflection-subject-section">
+      <h3>📚 教科別の勉強時間</h3>
+      ${subjectRows||'<p class="small">対象教科がありません。</p>'}
+    </section>
+
+    <details class="reflection-record-details">
+      <summary>📋 詳しい勉強記録を表示</summary>
+      <p class="small">
+        15分単位で勉強時間を表示しています。
+        横にスクロールして確認できます。
+      </p>
+      <div class="ext-scroll">${table}</div>
+    </details>
+
+    <section class="reflection-input-section">
+      <h3>✏️ 教科ごとの振り返り</h3>
+      <p class="small">
+        できたこと、苦手だったこと、次回に改善したいことを記録しましょう。
+      </p>
+      ${reflectionCards}
+    </section>
+
+    <div class="reflection-delete-area">
+      <button class="danger"
+        onclick="deleteTestPeriod('${escapeHTML(t.id)}')">
+        このテスト日程を削除
+      </button>
+    </div>
+  `;
+
+  // 入力内容の保存
+  root.querySelectorAll('textarea[data-ref]').forEach(input=>{
+    input.addEventListener('change',function(){
+      saveReflection(
+        t.id,
+        this.dataset.ref,
+        this.value
+      );
+    });
+  });
 }
 
-function openTestDetail(id){
- detailTestId=id;const t=db.testPeriods.find(x=>x.id===id);if(!t)return;
- document.getElementById('detail-test-title').innerText=t.name;if(!t.reflections)t.reflections={};
-const totals=getTestSubjectStudyTotals(t);
- let table='<table class="extended"><tr><th>教科</th>'+Array.from({length:120},(_,i)=>`<th>${(i+1)%5===0?i+1:''}</th>`).join('')+'<th>合計</th></tr>';
- let refs='';
- subjectsForTest(t).forEach(s=>{
-  const sec=totals[s.id]||0,m=Math.floor(sec/60),blocks=Math.floor(sec/900);table+=`<tr><td><strong>${escapeHTML(s.name)}</strong></td>`;for(let j=1;j<=120;j++)table+=`<td><div class="fill" style="background:${j<=blocks?escapeHTML(s.color):'transparent'}"></div></td>`;table+=`<td><strong>${m}分</strong></td></tr>`;
-  const reflectionText=escapeHTML(t.reflections?.[s.id]||'');
-  refs+=`<div class="reflection"><h3 style="margin-top:0">${escapeHTML(s.icon||'📚')} ${escapeHTML(s.name)}</h3><p class="small">この期間の勉強時間：<strong>${m}分</strong></p><label style="display:block;font-weight:900;margin:10px 0 5px;text-align:left">振り返り</label><textarea data-ref="${escapeHTML(s.id)}" placeholder="できたこと・苦手だったこと・次に活かすことを入力">${reflectionText}</textarea></div>`
- });table+='</table>';
- document.getElementById('period-time-grid-root').innerHTML=table;document.getElementById('detail-subject-list').innerHTML=refs;
- document.querySelectorAll('#detail-subject-list textarea').forEach(a=>a.addEventListener('change',e=>saveReflection(detailTestId,e.target.dataset.ref,e.target.value)));
- document.getElementById('reportModal').classList.remove('open');document.getElementById('testDetailModal').classList.add('open')
+/* 詳細表示から振り返り画面へ戻る */
+function closeTestDetail(){
+  showScreen('reflection');
 }
 
 function saveReflection(id,sid,v){
@@ -577,17 +799,3 @@ function saveReflection(id,sid,v){
   // 保存成功時のみ通知
   showToast('振り返りを保存しました！');
 }
-
-function closeTestDetail(){document.getElementById('testDetailModal').classList.remove('open');showScreen('reflection')}
-// Escキーで日程登録モーダルを閉じる
-document.addEventListener('keydown',function(event){
-
-  if(event.key!=='Escape')return;
-
-  const modal=document.getElementById('scheduleModal');
-
-  if(modal?.classList.contains('open')){
-    closeScheduleModal();
-  }
-
-});

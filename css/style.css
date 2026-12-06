@@ -2742,3 +2742,318 @@ body{
 
 }
 
+
+/* ========================================
+   振り返り画面：2列教科選択レイアウト
+======================================== */
+
+/* 上部：テスト選択＋勉強結果 */
+.reflection-top-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:12px;
+  align-items:stretch;
+  margin-bottom:16px;
+}
+
+.reflection-test-select-card,
+.reflection-top-stats{
+  min-width:0;
+  box-sizing:border-box;
+  padding:14px;
+  border:1px solid #f1dce5;
+  border-radius:16px;
+  background:#fff8fb;
+}
+
+.reflection-test-select-card label{
+  display:block;
+  margin-bottom:7px;
+  font-size:.86rem;
+  font-weight:900;
+}
+
+.reflection-test-select-card select{
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  box-sizing:border-box;
+}
+
+.reflection-test-select-card .reflection-selector-date{
+  margin:7px 0 0;
+  font-size:.76rem;
+}
+
+.reflection-top-stats{
+  display:grid;
+  grid-template-columns:1.3fr .8fr;
+  gap:10px;
+  align-items:center;
+}
+
+.reflection-top-stat{
+  min-width:0;
+}
+
+.reflection-top-stat span{
+  display:block;
+  margin-bottom:5px;
+  color:#888;
+  font-size:.76rem;
+  font-weight:700;
+}
+
+.reflection-top-stat strong{
+  display:block;
+  color:var(--pink2);
+  font-size:1.15rem;
+  font-weight:900;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+
+/* メイン：教科選択＋入力欄 */
+.reflection-workspace{
+  display:grid;
+  grid-template-columns:
+    minmax(210px,.82fr)
+    minmax(0,1.5fr);
+  gap:14px;
+  align-items:stretch;
+  margin-bottom:14px;
+}
+
+.reflection-subject-picker,
+.reflection-editor{
+  min-width:0;
+  box-sizing:border-box;
+  padding:15px;
+  border:1px solid #f1dce5;
+  border-radius:17px;
+  background:#fff;
+}
+
+.reflection-panel-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:12px;
+}
+
+.reflection-panel-heading h3{
+  margin:0;
+  font-size:.98rem;
+}
+
+.reflection-panel-heading > span{
+  color:#999;
+  font-size:.75rem;
+  white-space:nowrap;
+}
+
+/* 教科ボタン：2列 */
+.reflection-subject-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  max-height:370px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:2px;
+}
+
+.reflection-subject-button{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  gap:5px;
+  min-width:0;
+  min-height:66px;
+  padding:10px;
+  border:1px solid #eee1e7;
+  border-radius:12px;
+  background:#fff9fb;
+  color:#66545d;
+  text-align:left;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease;
+}
+
+.reflection-subject-button.active{
+  background:#fff0f5;
+  border:2px solid var(--pink2);
+  color:var(--pink2);
+  padding:9px;
+}
+
+.reflection-subject-button:focus-visible{
+  outline:3px solid rgba(180,90,125,.3);
+  outline-offset:2px;
+}
+
+.reflection-subject-button-name{
+  display:block;
+  width:100%;
+  font-size:.86rem;
+  font-weight:900;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+
+.reflection-subject-button-time{
+  display:block;
+  color:#999;
+  font-size:.7rem;
+  line-height:1.3;
+}
+
+.reflection-subject-button.active
+.reflection-subject-button-time{
+  color:#bd6b8d;
+}
+
+/* 右側：入力欄 */
+.reflection-editor{
+  display:flex;
+  flex-direction:column;
+  min-height:230px;
+  background:#fff;
+}
+
+.reflection-editor-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:15px;
+  padding-bottom:12px;
+  border-bottom:1px solid #f3e5eb;
+}
+
+.reflection-editor-heading h3{
+  margin:0 0 5px;
+  color:var(--pink2);
+  font-size:1.08rem;
+  overflow-wrap:anywhere;
+}
+
+.reflection-editor-heading span{
+  color:#888;
+  font-size:.76rem;
+}
+
+.reflection-editor-mark{
+  display:grid;
+  place-items:center;
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  border-radius:12px;
+  background:#fff1f6;
+  font-size:1.15rem !important;
+}
+
+.reflection-editor .reflection-input-label{
+  margin:0 0 7px;
+}
+
+.reflection-editor textarea{
+  flex:1;
+  width:100%;
+  min-height:180px;
+  box-sizing:border-box;
+  padding:12px;
+  border:1px solid #e9dce2;
+  border-radius:12px;
+  background:#fffdfd;
+  font:inherit;
+  font-size:.88rem;
+  line-height:1.8;
+  resize:vertical;
+}
+
+.reflection-editor textarea:focus{
+  outline:2px solid rgba(220,120,160,.25);
+  border-color:var(--pink2);
+}
+
+.reflection-editor-note{
+  margin:8px 0 0;
+  color:#999;
+  font-size:.72rem;
+  line-height:1.5;
+}
+
+.reflection-editor-empty{
+  display:grid;
+  place-items:center;
+  min-height:180px;
+  color:#999;
+  text-align:center;
+}
+
+/* 折りたたみ式の勉強記録 */
+#reflectionDetailContent > .reflection-record-details{
+  margin:12px 0;
+  padding:13px 15px;
+}
+
+#reflectionDetailContent > .reflection-record-details summary{
+  font-size:.86rem;
+}
+
+/* スマートフォン・iPad縦向き */
+@media(max-width:900px){
+
+  .reflection-top-layout{
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .reflection-workspace{
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .reflection-subject-grid{
+    max-height:260px;
+  }
+
+  .reflection-editor textarea{
+    min-height:190px;
+  }
+
+}
+
+/* スマートフォン */
+@media(max-width:480px){
+
+  .reflection-test-select-card,
+  .reflection-top-stats{
+    padding:12px;
+  }
+
+  .reflection-top-stats{
+    grid-template-columns:1.2fr .8fr;
+  }
+
+  .reflection-top-stat strong{
+    font-size:1.02rem;
+  }
+
+  .reflection-subject-picker,
+  .reflection-editor{
+    padding:12px;
+  }
+
+  .reflection-subject-button{
+    min-height:62px;
+    padding:9px;
+  }
+
+  .reflection-subject-button.active{
+    padding:8px;
+  }
+
+}

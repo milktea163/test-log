@@ -485,11 +485,13 @@ function updateCountdownPeriod(v){
 ======================================== */
 
 let reflectionSelectedTestId = '';
+let reflectionSelectedSubjectId = '';
 
 function openReportModal(){
   showScreen('reflection');
   renderReflectionList();
 }
+
 
 /* 振り返り画面の描画 */
 function renderReflectionList(){
@@ -501,6 +503,7 @@ function renderReflectionList(){
 
   if(!tests.length){
     reflectionSelectedTestId='';
+    reflectionSelectedSubjectId='';
 
     root.innerHTML=`
       <div class="reflection-empty">
@@ -515,9 +518,9 @@ function renderReflectionList(){
     return;
   }
 
-  // 選択中のテストが削除されていた場合は先頭を選択
   if(!tests.some(t=>t.id===reflectionSelectedTestId)){
     reflectionSelectedTestId=tests[0].id;
+    reflectionSelectedSubjectId='';
   }
 
   const options=tests.map(t=>`
@@ -528,32 +531,47 @@ function renderReflectionList(){
   `).join('');
 
   root.innerHTML=`
-    <div class="reflection-selector">
-      <label for="reflectionTestSelect">振り返るテスト</label>
-      <select id="reflectionTestSelect">
-        ${options}
-      </select>
-      <p class="reflection-selector-date" id="reflectionTestDate"></p>
+    <div class="reflection-top-layout">
+
+      <div class="reflection-test-select-card">
+        <label for="reflectionTestSelect">
+          📝 振り返るテスト
+        </label>
+
+        <select id="reflectionTestSelect">
+          ${options}
+        </select>
+
+        <p class="reflection-selector-date"
+          id="reflectionTestDate"></p>
+      </div>
+
+      <div id="reflectionTopSummary"></div>
+
     </div>
 
     <div id="reflectionDetailContent"></div>
   `;
 
-  const select=document.getElementById('reflectionTestSelect');
+  document.getElementById('reflectionTestSelect')
+    .addEventListener('change',function(){
 
-  select.addEventListener('change',function(){
-    reflectionSelectedTestId=this.value;
-    renderReflectionDetail(this.value);
-  });
+      reflectionSelectedTestId=this.value;
+      reflectionSelectedSubjectId='';
+
+      renderReflectionDetail(this.value);
+    });
 
   renderReflectionDetail(reflectionSelectedTestId);
 }
+
 
 /* 選択したテストの内容を表示 */
 function renderReflectionDetail(id){
 
   const root=document.getElementById('reflectionDetailContent');
   const dateRoot=document.getElementById('reflectionTestDate');
+  const summaryRoot=document.getElementById('reflectionTopSummary');
 
   if(!root)return;
 
@@ -564,16 +582,15 @@ function renderReflectionDetail(id){
     return;
   }
 
-  if(!t.reflections)t.reflections={};
+  t.reflections??={};
 
   const totals=getTestSubjectStudyTotals(t);
   const subjects=subjectsForTest(t);
 
-  let totalSeconds=0;
-
-  subjects.forEach(s=>{
-    totalSeconds+=totals[s.id]||0;
-  });
+  const totalSeconds=subjects.reduce(
+    (sum,s)=>sum+(totals[s.id]||0),
+    0
+  );
 
   const totalMinutes=Math.floor(totalSeconds/60);
   const totalHours=Math.floor(totalMinutes/60);
@@ -588,11 +605,26 @@ function renderReflectionDetail(id){
       `${formatDateJP(t.start)} ～ ${formatDateJP(t.end)}`;
   }
 
-  const maxSeconds=Math.max(
-    1,
-    ...subjects.map(s=>totals[s.id]||0)
-  );
+  // 上部の勉強結果
+  if(summaryRoot){
+    summaryRoot.innerHTML=`
+      <div class="reflection-top-stats">
 
+        <div class="reflection-top-stat">
+          <span>⏱️ 総勉強時間</span>
+          <strong>${totalTime}</strong>
+        </div>
+
+        <div class="reflection-top-stat">
+          <span>📚 対象教科</span>
+          <strong>${subjects.length}教科</strong>
+        </div>
+
+      </div>
+    `;
+  }
+
+  // 教科別勉強時間
   let subjectRows='';
 
   subjects.forEach(s=>{
@@ -606,8 +638,6 @@ function renderReflectionDetail(id){
       ?`${hours}時間${remain}分`
       :`${minutes}分`;
 
-    const percent=Math.round(seconds/maxSeconds*100);
-
     subjectRows+=`
       <div class="reflection-subject-row">
         <div class="reflection-subject-heading">
@@ -616,12 +646,6 @@ function renderReflectionDetail(id){
             ${escapeHTML(s.name)}
           </strong>
           <span>${timeLabel}</span>
-        </div>
-        <div class="reflection-progress-track">
-          <div
-            class="reflection-progress-fill"
-            style="width:${percent}%;background:${escapeHTML(s.color||'#e99dbd')}">
-          </div>
         </div>
       </div>
     `;
@@ -664,10 +688,13 @@ function renderReflectionDetail(id){
 
   table+='</table>';
 
-  // 教科ごとの振り返り
-  let reflectionCards='';
+  // 選択中の教科を維持
+  if(!subjects.some(s=>s.id===reflectionSelectedSubjectId)){
+    reflectionSelectedSubjectId=subjects[0]?.id||'';
+  }
 
-  subjects.forEach(s=>{
+  // 教科選択ボタン
+  const subjectButtons=subjects.map(s=>{
 
     const seconds=totals[s.id]||0;
     const minutes=Math.floor(seconds/60);
@@ -678,56 +705,63 @@ function renderReflectionDetail(id){
       ?`${hours}時間${remain}分`
       :`${minutes}分`;
 
-    const reflectionText=escapeHTML(
-      t.reflections?.[s.id]||''
-    );
+    const selected=s.id===reflectionSelectedSubjectId;
 
-    reflectionCards+=`
-      <div class="reflection">
-        <div class="reflection-card-heading">
-          <h3>
-            ${escapeHTML(s.icon||'📚')}
-            ${escapeHTML(s.name)}
-          </h3>
-          <span>${timeLabel}</span>
-        </div>
+    return `
+      <button
+        type="button"
+        class="reflection-subject-button ${selected?'active':''}"
+        data-subject-id="${escapeHTML(s.id)}"
+        aria-pressed="${selected}">
 
-        <label
-          class="reflection-input-label"
-          for="reflection-${escapeHTML(s.id)}">
-          振り返り
-        </label>
+        <span class="reflection-subject-button-name">
+          ${escapeHTML(s.icon||'📚')}
+          ${escapeHTML(s.name)}
+        </span>
 
-        <textarea
-          id="reflection-${escapeHTML(s.id)}"
-          data-ref="${escapeHTML(s.id)}"
-          placeholder="できたこと・苦手だったこと・次に活かすことを入力しましょう。"
-        >${reflectionText}</textarea>
-      </div>
+        <span class="reflection-subject-button-time">
+          ${timeLabel}
+        </span>
+
+      </button>
     `;
-  });
+  }).join('');
 
   root.innerHTML=`
-    <section class="reflection-summary">
-      <h3>📊 テスト期間の勉強結果</h3>
 
-      <div class="reflection-stat-grid">
-        <div class="reflection-stat">
-          <span>総勉強時間</span>
-          <strong>${totalTime}</strong>
+    <div class="reflection-workspace">
+
+      <!-- 左側：教科選択 -->
+      <section class="reflection-subject-picker">
+
+        <div class="reflection-panel-heading">
+          <h3>📚 教科を選択</h3>
+          <span>${subjects.length}教科</span>
         </div>
 
-        <div class="reflection-stat">
-          <span>対象教科</span>
-          <strong>${subjects.length}教科</strong>
+        <div class="reflection-subject-grid">
+          ${subjectButtons||
+            '<p class="small">対象教科がありません。</p>'}
         </div>
+
+      </section>
+
+      <!-- 右側：選択した教科の振り返り -->
+      <section
+        class="reflection-editor"
+        id="reflectionSubjectEditor">
+      </section>
+
+    </div>
+
+    <!-- 勉強時間の詳細 -->
+    <details class="reflection-record-details">
+      <summary>📊 教科別の勉強時間</summary>
+      <div class="reflection-subject-list">
+        ${subjectRows||
+          '<p class="small">対象教科がありません。</p>'}
       </div>
-    </section>
-
-    <section class="reflection-subject-section">
-      <h3>📚 教科別の勉強時間</h3>
-      ${subjectRows||'<p class="small">対象教科がありません。</p>'}
-    </section>
+    </details>
 
     <details class="reflection-record-details">
       <summary>📋 詳しい勉強記録を表示</summary>
@@ -738,14 +772,6 @@ function renderReflectionDetail(id){
       <div class="ext-scroll">${table}</div>
     </details>
 
-    <section class="reflection-input-section">
-      <h3>✏️ 教科ごとの振り返り</h3>
-      <p class="small">
-        できたこと、苦手だったこと、次回に改善したいことを記録しましょう。
-      </p>
-      ${reflectionCards}
-    </section>
-
     <div class="reflection-delete-area">
       <button class="danger"
         onclick="deleteTestPeriod('${escapeHTML(t.id)}')">
@@ -754,18 +780,98 @@ function renderReflectionDetail(id){
     </div>
   `;
 
-  // 入力内容の保存
-  root.querySelectorAll('textarea[data-ref]').forEach(input=>{
-    input.addEventListener('change',function(){
-      saveReflection(
-        t.id,
-        this.dataset.ref,
-        this.value
-      );
+  // 教科の切り替え
+  root.querySelectorAll('.reflection-subject-button')
+    .forEach(button=>{
+
+      button.addEventListener('click',()=>{
+
+        reflectionSelectedSubjectId=
+          button.dataset.subjectId;
+
+        renderReflectionDetail(id);
+      });
     });
-  });
+
+  renderReflectionSubjectEditor(t,subjects,totals);
 }
 
+
+/* 選択中の教科の振り返り入力欄 */
+function renderReflectionSubjectEditor(t,subjects,totals){
+
+  const root=document.getElementById('reflectionSubjectEditor');
+  if(!root)return;
+
+  const s=subjects.find(
+    subject=>subject.id===reflectionSelectedSubjectId
+  );
+
+  if(!s){
+    root.innerHTML=`
+      <div class="reflection-editor-empty">
+        <p>振り返る教科を選択してください。</p>
+      </div>
+    `;
+    return;
+  }
+
+  const seconds=totals[s.id]||0;
+  const minutes=Math.floor(seconds/60);
+  const hours=Math.floor(minutes/60);
+  const remain=minutes%60;
+
+  const timeLabel=hours
+    ?`${hours}時間${remain}分`
+    :`${minutes}分`;
+
+  const reflectionText=escapeHTML(
+    t.reflections?.[s.id]||''
+  );
+
+  root.innerHTML=`
+    <div class="reflection-editor-heading">
+
+      <div>
+        <h3>
+          ${escapeHTML(s.icon||'📚')}
+          ${escapeHTML(s.name)}
+        </h3>
+        <span>勉強時間：${timeLabel}</span>
+      </div>
+
+      <span class="reflection-editor-mark">✏️</span>
+
+    </div>
+
+    <label
+      class="reflection-input-label"
+      for="reflection-${escapeHTML(s.id)}">
+      この教科の振り返り
+    </label>
+
+    <textarea
+      id="reflection-${escapeHTML(s.id)}"
+      data-ref="${escapeHTML(s.id)}"
+      placeholder="できたこと・苦手だったこと・次に活かすことを入力しましょう。"
+    >${reflectionText}</textarea>
+
+    <p class="reflection-editor-note">
+      入力後、別の教科に切り替えると保存されます。
+    </p>
+  `;
+
+  const textarea=root.querySelector('textarea[data-ref]');
+
+  textarea.addEventListener('change',function(){
+
+    saveReflection(
+      t.id,
+      this.dataset.ref,
+      this.value
+    );
+  });
+}
 
 function deleteTestPeriod(id){
 

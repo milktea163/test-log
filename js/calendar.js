@@ -624,33 +624,6 @@ function renderReflectionDetail(id){
     `;
   }
 
-  // 教科別勉強時間
-  let subjectRows='';
-
-  subjects.forEach(s=>{
-
-    const seconds=totals[s.id]||0;
-    const minutes=Math.floor(seconds/60);
-    const hours=Math.floor(minutes/60);
-    const remain=minutes%60;
-
-    const timeLabel=hours
-      ?`${hours}時間${remain}分`
-      :`${minutes}分`;
-
-    subjectRows+=`
-      <div class="reflection-subject-row">
-        <div class="reflection-subject-heading">
-          <strong>
-            ${escapeHTML(s.icon||'📚')}
-            ${escapeHTML(s.name)}
-          </strong>
-          <span>${timeLabel}</span>
-        </div>
-      </div>
-    `;
-  });
-
   // 詳細な勉強記録
   let table=`
     <table class="extended">
@@ -694,38 +667,25 @@ function renderReflectionDetail(id){
   }
 
   // 教科選択ボタン
-  const subjectButtons=subjects.map(s=>{
+const subjectButtons=subjects.map(s=>{
 
-    const seconds=totals[s.id]||0;
-    const minutes=Math.floor(seconds/60);
-    const hours=Math.floor(minutes/60);
-    const remain=minutes%60;
+  const selected=s.id===reflectionSelectedSubjectId;
 
-    const timeLabel=hours
-      ?`${hours}時間${remain}分`
-      :`${minutes}分`;
+  return `
+    <button
+      type="button"
+      class="reflection-subject-button ${selected?'active':''}"
+      data-subject-id="${escapeHTML(s.id)}"
+      aria-pressed="${selected}">
 
-    const selected=s.id===reflectionSelectedSubjectId;
+      <span class="reflection-subject-button-name">
+        ${escapeHTML(s.icon||'📚')}
+        ${escapeHTML(s.name)}
+      </span>
 
-    return `
-      <button
-        type="button"
-        class="reflection-subject-button ${selected?'active':''}"
-        data-subject-id="${escapeHTML(s.id)}"
-        aria-pressed="${selected}">
-
-        <span class="reflection-subject-button-name">
-          ${escapeHTML(s.icon||'📚')}
-          ${escapeHTML(s.name)}
-        </span>
-
-        <span class="reflection-subject-button-time">
-          ${timeLabel}
-        </span>
-
-      </button>
-    `;
-  }).join('');
+    </button>
+  `;
+}).join('');
 
   root.innerHTML=`
 
@@ -753,15 +713,6 @@ function renderReflectionDetail(id){
       </section>
 
     </div>
-
-    <!-- 勉強時間の詳細 -->
-    <details class="reflection-record-details">
-      <summary>📊 教科別の勉強時間</summary>
-      <div class="reflection-subject-list">
-        ${subjectRows||
-          '<p class="small">対象教科がありません。</p>'}
-      </div>
-    </details>
 
     <details class="reflection-record-details">
       <summary>📋 詳しい勉強記録を表示</summary>
@@ -816,14 +767,6 @@ function renderReflectionSubjectEditor(t,subjects,totals){
     return;
   }
 
-  const seconds=totals[s.id]||0;
-  const minutes=Math.floor(seconds/60);
-  const hours=Math.floor(minutes/60);
-  const remain=minutes%60;
-
-  const timeLabel=hours
-    ?`${hours}時間${remain}分`
-    :`${minutes}分`;
 
   const reflectionText=escapeHTML(
     t.reflections?.[s.id]||''
@@ -837,7 +780,6 @@ function renderReflectionSubjectEditor(t,subjects,totals){
           ${escapeHTML(s.icon||'📚')}
           ${escapeHTML(s.name)}
         </h3>
-        <span>勉強時間：${timeLabel}</span>
       </div>
 
       <span class="reflection-editor-mark">✏️</span>

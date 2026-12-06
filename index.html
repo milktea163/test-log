@@ -270,22 +270,90 @@
 </section>
  
 
-
 <section id="strategy" class="screen">
- <div class="card blue">
-  <div class="section-title-row"><h2 class="card-title">📖 テスト攻略</h2><button class="inline-help" onclick="openHelp('strategy')">?</button></div>
-  <p class="small">テスト範囲を登録して、3・4・5周の進み具合を管理します。</p>
-  <label style="display:block;text-align:left;font-weight:900;margin:10px 0 5px">📋 対象のテスト</label>
-  <select id="task-test-period-select" onchange="switchTaskPeriod(this.value)"></select>
-  <div class="rep-selector row" style="margin-top:10px">
-   <button class="preset" onclick="setGlobalRep(3)">3回</button><button class="preset" onclick="setGlobalRep(4)">4回</button><button class="preset" onclick="setGlobalRep(5)">5回</button>
-  </div>
-  <div id="strategy-progress" class="progress-summary"></div>
- </div>
- <div id="task-container"></div>
- <button class="primary full" onclick="saveAndCloseTasks()">閉じて保存する</button>
-</section>
 
+  <!-- 上部：テスト・周回設定 -->
+  <div class="card blue strategy-control-card">
+
+    <div class="section-title-row">
+      <h2 class="card-title">📖 テスト攻略</h2>
+      <button class="inline-help"
+        onclick="openHelp('strategy')">?</button>
+    </div>
+
+    <p class="small">
+      テスト範囲を登録して、周回ごとの進み具合を管理します。
+    </p>
+
+    <div class="strategy-control-grid">
+
+      <!-- 対象テスト -->
+      <div class="strategy-test-select">
+        <label
+          for="task-test-period-select"
+          class="strategy-control-label">
+          📋 対象のテスト
+        </label>
+
+        <select
+          id="task-test-period-select"
+          onchange="switchTaskPeriod(this.value)">
+        </select>
+      </div>
+
+      <!-- 周回目標 -->
+      <div class="strategy-repeat-setting">
+        <span class="strategy-control-label">
+          🎯 周回目標
+        </span>
+
+        <div class="rep-selector strategy-rep-selector"
+          role="group"
+          aria-label="目標周回数">
+
+          <button type="button"
+            class="preset strategy-rep-button"
+            data-rep="3"
+            aria-pressed="false"
+            onclick="setGlobalRep(3)">
+            3回
+          </button>
+
+          <button type="button"
+            class="preset strategy-rep-button"
+            data-rep="4"
+            aria-pressed="false"
+            onclick="setGlobalRep(4)">
+            4回
+          </button>
+
+          <button type="button"
+            class="preset strategy-rep-button"
+            data-rep="5"
+            aria-pressed="false"
+            onclick="setGlobalRep(5)">
+            5回
+          </button>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 全体進捗 -->
+    <div id="strategy-progress" class="progress-summary"></div>
+
+  </div>
+
+  <!-- 教科別進捗・学習範囲 -->
+  <div id="task-container"></div>
+
+  <button class="primary full"
+    onclick="saveAndCloseTasks()">
+    閉じて保存する
+  </button>
+
+</section>
 
 <section id="calendar" class="screen">
 

@@ -2636,3 +2636,109 @@ body{
     grid-row:auto;
   }
 }
+
+
+/* ========================================
+   テスト攻略：上部操作パネルの改善
+======================================== */
+
+#strategy .strategy-control-card{
+  padding:18px;
+  min-width:0;
+  box-sizing:border-box;
+}
+
+#strategy .strategy-control-card > .small{
+  line-height:1.6;
+  margin:6px 0 15px;
+}
+
+#strategy .strategy-control-grid{
+  display:grid;
+  grid-template-columns:
+    minmax(0,1.4fr)
+    minmax(190px,1fr);
+  gap:16px;
+  align-items:end;
+}
+
+#strategy .strategy-test-select,
+#strategy .strategy-repeat-setting{
+  min-width:0;
+}
+
+#strategy .strategy-control-label{
+  display:block;
+  margin-bottom:7px;
+  font-size:.88rem;
+  font-weight:800;
+  text-align:left;
+}
+
+#strategy .strategy-test-select select{
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  box-sizing:border-box;
+}
+
+#strategy .strategy-rep-selector{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  margin:0;
+}
+
+#strategy .strategy-rep-button{
+  min-width:0;
+  min-height:44px;
+  padding:8px 5px;
+  border:1px solid #ead5de;
+  border-radius:11px;
+  background:#fff;
+  color:#66545d;
+  font-weight:800;
+  transition:background .15s ease,color .15s ease;
+}
+
+#strategy .strategy-rep-button.active{
+  background:var(--pink2);
+  border-color:var(--pink2);
+  color:#fff;
+  box-shadow:0 2px 7px rgba(180,90,125,.18);
+}
+
+#strategy .strategy-rep-button:focus-visible{
+  outline:3px solid rgba(180,90,125,.3);
+  outline-offset:2px;
+}
+
+#strategy #strategy-progress{
+  margin-top:15px;
+  border-radius:13px;
+  background:rgba(255,255,255,.72);
+}
+
+/* iPad縦向き・スマートフォン */
+@media(max-width:900px){
+
+  #strategy .strategy-control-grid{
+    grid-template-columns:minmax(0,1fr);
+    gap:13px;
+  }
+
+}
+
+/* スマートフォン */
+@media(max-width:480px){
+
+  #strategy .strategy-control-card{
+    padding:14px;
+  }
+
+  #strategy .strategy-control-label{
+    font-size:.84rem;
+  }
+
+}
+

@@ -107,8 +107,29 @@ function renderStrategy(){
 
   updateTaskPeriodSelect();
 
-  const source = getTaskSource();
+  // 選択中の周回目標をボタンに反映
+  const currentGoal = Math.max(
+    1,
+    Math.floor(Number(db.globalRepGoal) || 3)
+  );
 
+  document.querySelectorAll(
+    '#strategy .strategy-rep-button'
+  ).forEach(button=>{
+
+    const selected =
+      Number(button.dataset.rep) === currentGoal;
+
+    button.classList.toggle('active',selected);
+
+    button.setAttribute(
+      'aria-pressed',
+      String(selected)
+    );
+
+  });
+
+  const source = getTaskSource();
   const root = document.getElementById('task-container');
 
   const progress = document.getElementById('strategy-progress');

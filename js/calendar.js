@@ -766,6 +766,51 @@ function renderReflectionDetail(id){
   });
 }
 
+
+function deleteTestPeriod(id){
+
+  const t=db.testPeriods.find(x=>x.id===id);
+  if(!t)return;
+
+  if(!confirm(
+    `「${t.name}」を削除しますか？\n`+
+    'このテストの攻略タスクと振り返りも関連付けが解除されます。'
+  )){
+    return;
+  }
+
+  const previousDb=cloneDb();
+
+  db.testPeriods=db.testPeriods.filter(x=>x.id!==id);
+
+  delete db.periodTasks[id];
+
+  if(db.activeRecordTestId===id){
+    db.activeRecordTestId=db.testPeriods[0]?.id||'';
+  }
+
+  if(!saveDbMutation(previousDb)){
+    renderReflectionList();
+    renderRecordTestSelect();
+    return;
+  }
+
+  renderRecordTestSelect();
+  renderSubjectButtons();
+  renderCalendar();
+  renderReflectionList();
+
+  renderHomeStats();
+  renderTimeGrid();
+  updateChart();
+  renderStrategy();
+
+  updateCountdown();
+
+  showToast('テスト日程を削除しました！');
+}
+
+
 /* 詳細表示から振り返り画面へ戻る */
 function closeTestDetail(){
   showScreen('reflection');
@@ -790,9 +835,7 @@ function saveReflection(id,sid,v){
   // 保存を実行
   if(!saveDbMutation(previousDb)){
 
-    // 保存失敗時は元のデータに戻して画面を再描画
-    openTestDetail(id);
-
+    renderReflectionDetail(id);
     return;
   }
 

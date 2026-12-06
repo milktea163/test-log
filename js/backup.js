@@ -22,6 +22,96 @@ function isBackupObject(value){
     !Array.isArray(value);
 }
 
+
+// 日付ごとの勉強時間データを検証
+function isValidStudyHistory(history){
+
+  if(!isBackupObject(history))return false;
+
+  return Object.values(history).every(day=>{
+
+    if(!isBackupObject(day))return false;
+
+    return Object.values(day).every(seconds=>
+      (typeof seconds==='number'||typeof seconds==='string')&&
+      String(seconds).trim()!==''&&
+      Number.isFinite(Number(seconds))&&
+      Number(seconds)>=0
+    );
+  });
+}
+
+
+// テストごとの勉強時間データを検証
+function isValidTestHistory(history){
+
+  if(!isBackupObject(history))return false;
+
+  return Object.values(history).every(testHistory=>
+    isValidStudyHistory(testHistory)
+  );
+}
+
+
+// テスト日程のデータを検証
+function isValidTestPeriods(periods){
+
+  if(!Array.isArray(periods))return false;
+
+  const ids=new Set();
+
+  return periods.every(test=>{
+
+    if(!isBackupObject(test))return false;
+
+    if(
+      test.id!==undefined&&
+      (typeof test.id!=='string'||!test.id.trim())
+    ){
+      return false;
+    }
+
+    if(test.id){
+      if(ids.has(test.id))return false;
+      ids.add(test.id);
+    }
+
+    if(
+      test.name!==undefined&&
+      typeof test.name!=='string'
+    ){
+      return false;
+    }
+
+    if(
+      test.start!==undefined&&
+      typeof test.start!=='string'
+    ){
+      return false;
+    }
+
+    if(
+      test.end!==undefined&&
+      typeof test.end!=='string'
+    ){
+      return false;
+    }
+
+    if(
+      test.subjectIds!==undefined&&
+      (
+        !Array.isArray(test.subjectIds)||
+        !test.subjectIds.every(id=>typeof id==='string')
+      )
+    ){
+      return false;
+    }
+
+    return true;
+  });
+}
+
+
 /* =========================
    バックアップ作成
 ========================= */
@@ -103,13 +193,16 @@ function downloadBackup(json,fileName){
    バックアップファイルの検証
 ========================= */
 
+
 async function selectBackupFile(file){
-  if(!file) return;
+
+  if(!file)return;
 
   pendingBackupRestore=null;
   renderBackupRestorePreview();
 
   try{
+
     const text=await file.text();
     const backup=JSON.parse(text);
 
@@ -125,20 +218,24 @@ async function selectBackupFile(file){
       throw new Error('保存データが見つかりません。');
     }
 
-    const storage=backup.storage;
+    // バックアップ内の保存項目を確認
+    const storage={...backup.storage};
 
-    // 必要な保存項目がすべて含まれているか確認
+    // 現在のアプリで必要な保存項目を確認
     for(const key of BACKUP_STORAGE_KEYS){
+
+      // 古いバックアップに存在しない項目は
+      // 未保存として扱う
       if(!Object.prototype.hasOwnProperty.call(storage,key)){
-        throw new Error('バックアップに必要な保存項目がありません。');
+        storage[key]=null;
       }
 
-      if(storage[key]!==null && typeof storage[key]!=='string'){
+      if(storage[key]!==null&&typeof storage[key]!=='string'){
         throw new Error('保存データの形式が正しくありません。');
       }
     }
 
-    // メインデータを検証
+    // メインデータを確認
     if(typeof storage[STORAGE_KEY]!=='string'){
       throw new Error('勉強記録データが見つかりません。');
     }
@@ -146,48 +243,85 @@ async function selectBackupFile(file){
     const dbData=JSON.parse(storage[STORAGE_KEY]);
 
     if(
-      !isBackupObject(dbData) ||
-      !Array.isArray(dbData.subjects) ||
-      !isBackupObject(dbData.history) ||
-      !isBackupObject(dbData.tasks) ||
-      !isBackupObject(dbData.periodTasks) ||
-      !Array.isArray(dbData.testPeriods) ||
-      !isBackupObject(dbData.testHistory)
+      !isBackupObject(dbData)||
+      !Array.isArray(dbData.subjects)||
+      !isBackupObject(dbData.history)
     ){
-      throw new Error('勉強記録の内部データが正しくありません。');
+      throw new Error('勉強記録の基本データが正しくありません。');
     }
 
+    // 古いバージョンでは存在しない場合がある項目は、
+    // 存在するときだけ形式を確認する
+    if(
+      dbData.tasks!==undefined&&
+      !isBackupObject(dbData.tasks)
+    ){
+      throw new Error('やることリストのデータが正しくありません。');
+    }
+
+    if(
+      dbData.periodTasks!==undefined&&
+      !isBackupObject(dbData.periodTasks)
+    ){
+      throw new Error('テスト攻略データが正しくありません。');
+    }
+
+    if(
+      dbData.testPeriods!==undefined&&
+      !isValidTestPeriods(dbData.testPeriods)
+    ){
+      throw new Error('テスト日程のデータが正しくありません。');
+    }
+
+    if(
+      dbData.testHistory!==undefined&&
+      !isValidTestHistory(dbData.testHistory)
+    ){
+      throw new Error('テスト別の勉強記録が正しくありません。');
+    }
+
+    // 通常の勉強記録を検証
+    if(!isValidStudyHistory(dbData.history)){
+      throw new Error('勉強時間の記録に不正なデータがあります。');
+    }
+
+    // 教科データを検証
     if(dbData.subjects.some(subject=>
-      !isBackupObject(subject) ||
-      typeof subject.id!=='string' ||
+      !isBackupObject(subject)||
+      typeof subject.id!=='string'||
       typeof subject.name!=='string'
     )){
       throw new Error('教科データに不正な項目があります。');
     }
 
+    // 復元前のプレビュー情報
     pendingBackupRestore={
       backup:backup,
       storage:storage,
       subjectCount:dbData.subjects.length,
-      testCount:dbData.testPeriods.length,
+      testCount:Array.isArray(dbData.testPeriods)
+        ?dbData.testPeriods.length
+        :0,
       historyCount:Object.keys(dbData.history).length
     };
 
     renderBackupRestorePreview();
 
   }catch(e){
+
     pendingBackupRestore=null;
     renderBackupRestorePreview();
 
     console.error('StudyLog: バックアップ検証エラー',e);
 
     alert(
-      'このバックアップは読み込めませんでした。\n\n' +
-      (e.message||'ファイルの内容を確認してください。') +
+      'このバックアップは読み込めませんでした。\n\n'+
+      (e.message||'ファイルの内容を確認してください。')+
       '\n\n現在のデータは変更していません。'
     );
   }
 }
+
 
 /* =========================
    復元内容の確認表示

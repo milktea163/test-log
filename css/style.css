@@ -2428,3 +2428,148 @@ body{
     gap:4px;
   }
 }
+
+
+/* ========================================
+   設定画面：整理されたカードレイアウト
+======================================== */
+
+.settings-heading{
+  text-align:left;
+  margin-bottom:16px;
+}
+
+.settings-heading > p{
+  color:#888;
+  font-size:.84rem;
+  line-height:1.6;
+  margin:5px 0 0;
+}
+
+.settings-layout{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  align-items:start;
+}
+
+.settings-card{
+  min-width:0;
+  margin:0;
+  text-align:left;
+  padding:18px;
+}
+
+.settings-subject-card,
+.settings-data-card{
+  grid-column:1 / -1;
+}
+
+.settings-card-heading{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.settings-icon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  border-radius:14px;
+  background:#fff3f8;
+  font-size:1.35rem;
+}
+
+.settings-card-heading h3{
+  font-size:1rem;
+  margin:0 0 4px;
+}
+
+.settings-card-heading p{
+  color:#888;
+  font-size:.76rem;
+  line-height:1.5;
+  margin:0;
+}
+
+.settings-card select{
+  width:100%;
+  min-height:44px;
+  box-sizing:border-box;
+}
+
+.settings-sound-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  background:#fff8fb;
+  border-radius:12px;
+  padding:12px;
+  font-size:.86rem;
+}
+
+.settings-backup-buttons{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+.settings-card .setting-item{
+  min-width:0;
+}
+
+.settings-card .setting-item input[type="text"]{
+  min-width:0;
+}
+
+.settings-card .backup-restore-preview{
+  margin-top:12px;
+}
+
+#settings footer{
+  margin-top:24px;
+  text-align:center;
+  color:#aaa;
+  font-size:.72rem;
+  line-height:1.7;
+}
+
+/* iPad縦向き・スマートフォン */
+@media(max-width:900px){
+  .settings-layout{
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+
+  .settings-subject-card,
+  .settings-data-card{
+    grid-column:auto;
+  }
+}
+
+/* スマートフォン */
+@media(max-width:480px){
+  .settings-card{
+    padding:14px;
+  }
+
+  .settings-card-heading{
+    gap:10px;
+  }
+
+  .settings-backup-buttons{
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .settings-icon{
+    flex-basis:40px;
+    width:40px;
+    height:40px;
+  }
+}
+

@@ -545,48 +545,125 @@
 
 
 <section id="settings" class="screen">
- <div class="card">
-  <div class="section-title-row"><h2 class="card-title">⚙️ 設定</h2><button class="inline-help" onclick="openHelp('settings')">?</button></div>
-  <h3 style="text-align:left">🎨 教科設定</h3>
-  <div id="setting-list"></div>
-  <button class="secondary full" onclick="addSub()">＋ 教科を追加</button>
- </div>
- <div class="card">
-  <h3 class="card-title">📅 カウントダウン表示期間</h3>
-  <select id="countdown-period-select" onchange="updateCountdownPeriod(this.value)">
-   <option value="3">3週間前から表示</option><option value="2">2週間前から表示</option><option value="1">1週間前から表示</option>
-  </select>
- </div>
- <div class="card">
-  <h3 class="card-title">🔔 タイマー音</h3>
-  <div class="sound"><span>🔔 タイマー音</span><label class="switch"><input type="checkbox" id="sound-toggle-settings" checked onchange="syncSound(this.checked)"><span class="slider"></span></label></div>
-  <button class="secondary full" style="margin-top:8px" onclick="testAlertSound()">🔔 音を確認する</button>
-  <p class="small" style="margin-top:8px">タイマー終了時にお知らせ音が鳴ります。</p>
- </div>
- <div class="card">
-  <h3 class="card-title">📖 使い方</h3>
-  <p class="small" style="text-align:left">困ったときは、画面右上の「?」からいつでも確認できます。</p>
-  <button class="secondary full" onclick="openHelp()">❓ 使い方・ヘルプを見る</button>
- </div>
- <div class="card">
-  <h3 class="card-title">💾 データ管理</h3>
-  <p class="small" style="text-align:left">
-   勉強時間やテスト日程などのデータを保存できます。
-   定期的にバックアップを作成しましょう。
-  </p>
-  <button class="secondary full" onclick="createBackup()">
-   💾 バックアップを作成
-  </button>
-  <button class="primary full"
-  style="margin-top:10px"
-  onclick="document.getElementById('backupFileInput').click()">
-  📂 バックアップから復元
-</button>
 
-<div class="backup-restore-preview"></div>
- </div> 
- <footer>© 2026 Amity<br>All Rights Reserved.</footer>
+  <div class="settings-heading">
+    <div class="section-title-row">
+      <h2 class="card-title">⚙️ 設定</h2>
+      <button class="inline-help" onclick="openHelp('settings')">?</button>
+    </div>
+    <p>アプリの使い方や表示、データを管理できます。</p>
+  </div>
+
+  <div class="settings-layout">
+
+    <!-- 教科設定 -->
+    <div class="card settings-card settings-subject-card">
+      <div class="settings-card-heading">
+        <span class="settings-icon">🎨</span>
+        <div>
+          <h3>教科設定</h3>
+          <p>教科名や表示色を変更できます。</p>
+        </div>
+      </div>
+
+      <div id="setting-list"></div>
+
+      <button class="secondary full" onclick="addSub()">
+        ＋ 教科を追加
+      </button>
+    </div>
+
+    <!-- カウントダウン -->
+    <div class="card settings-card">
+      <div class="settings-card-heading">
+        <span class="settings-icon">📅</span>
+        <div>
+          <h3>カウントダウン表示期間</h3>
+          <p>テストまでの日数を表示する期間です。</p>
+        </div>
+      </div>
+
+      <select id="countdown-period-select"
+        onchange="updateCountdownPeriod(this.value)">
+        <option value="3">3週間前から表示</option>
+        <option value="2">2週間前から表示</option>
+        <option value="1">1週間前から表示</option>
+      </select>
+    </div>
+
+    <!-- タイマー音 -->
+    <div class="card settings-card">
+      <div class="settings-card-heading">
+        <span class="settings-icon">🔔</span>
+        <div>
+          <h3>タイマー音</h3>
+          <p>タイマー終了時のお知らせ音を設定します。</p>
+        </div>
+      </div>
+
+      <div class="settings-sound-row">
+        <span>終了時に音を鳴らす</span>
+        <label class="switch">
+          <input type="checkbox"
+            id="sound-toggle-settings"
+            checked
+            onchange="syncSound(this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button class="secondary full"
+        style="margin-top:12px"
+        onclick="testAlertSound()">
+        🔊 音を確認する
+      </button>
+    </div>
+
+    <!-- ヘルプ -->
+    <div class="card settings-card">
+      <div class="settings-card-heading">
+        <span class="settings-icon">📖</span>
+        <div>
+          <h3>使い方・ヘルプ</h3>
+          <p>操作方法や困ったときの説明を確認できます。</p>
+        </div>
+      </div>
+
+      <button class="secondary full" onclick="openHelp()">
+        ❓ 使い方・ヘルプを見る
+      </button>
+    </div>
+
+    <!-- データ管理 -->
+    <div class="card settings-card settings-data-card">
+      <div class="settings-card-heading">
+        <span class="settings-icon">💾</span>
+        <div>
+          <h3>データ管理</h3>
+          <p>勉強記録やテスト日程をバックアップ・復元できます。</p>
+        </div>
+      </div>
+
+      <div class="settings-backup-buttons">
+        <button class="secondary full" onclick="createBackup()">
+          💾 バックアップを作成
+        </button>
+
+        <button class="primary full"
+          onclick="document.getElementById('backupFileInput').click()">
+          📂 バックアップから復元
+        </button>
+      </div>
+
+      <div class="backup-restore-preview"></div>
+    </div>
+
+  </div>
+
+  <footer>© 2026 Amity<br>All Rights Reserved.</footer>
+
 </section>
+
 </main>
 
 <nav class="nav">

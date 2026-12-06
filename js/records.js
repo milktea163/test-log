@@ -1,3 +1,4 @@
+
 function recordTime(sec){
 
   sec=Number(sec)||0;
@@ -12,8 +13,18 @@ function recordTime(sec){
     return false;
   }
 
-  const today=dateKey();
   const test=getRecordTest();
+
+  // 選択中のテストで対象外の教科には記録しない
+  if(
+    test&&
+    !subjectsForTest(test).some(s=>s.id===currentSubject)
+  ){
+    console.warn('選択中のテストの対象外教科には記録できません。');
+    return false;
+  }
+
+  const today=dateKey();
 
   if(test){
 

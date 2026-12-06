@@ -364,6 +364,7 @@ function addSub(){
   renderStrategy();
 }
 
+
 function removeSub(i){
 
   const s=db.subjects[i];
@@ -379,6 +380,21 @@ function removeSub(i){
     );
   }
 
+  // 現在の記録先テストで唯一の対象教科なら削除を防ぐ
+  const activeTest=getRecordTest();
+  const activeSubjects=subjectsForTest(activeTest);
+
+  if(
+    activeTest&&
+    activeSubjects.length<=1&&
+    activeSubjects.some(subject=>subject.id===s.id)
+  ){
+    return alert(
+      '現在選択中のテストで唯一の対象教科です。\n'+
+      '先にテストの対象教科を変更してから削除してください。'
+    );
+  }
+
   if(!confirm(
     `「${s.name}」を削除しますか？\n既存の学習記録は残りますが、教科一覧から非表示になります。`
   )){
@@ -388,11 +404,14 @@ function removeSub(i){
   const previousDb=cloneDb();
   const previousSubject=currentSubject;
 
-  if(currentSubject===s.id){
-    currentSubject=db.subjects[i===0?1:0].id;
-  }
-
   db.subjects.splice(i,1);
+
+  // 削除後も現在の記録先テストで選べる教科を維持する
+  const allowedSubjects=subjectsForTest(getRecordTest());
+
+  if(!allowedSubjects.some(subject=>subject.id===currentSubject)){
+    currentSubject=allowedSubjects[0]?.id||'';
+  }
 
   if(!saveDbMutation(previousDb)){
     currentSubject=previousSubject;
@@ -408,3 +427,4 @@ function removeSub(i){
   renderStrategy();
   updateSelectedSubjectNote();
 }
+

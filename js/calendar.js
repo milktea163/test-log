@@ -815,6 +815,7 @@ function renderReflectionSubjectEditor(t,subjects,totals){
   });
 }
 
+
 function deleteTestPeriod(id){
 
   const t=db.testPeriods.find(x=>x.id===id);
@@ -828,6 +829,7 @@ function deleteTestPeriod(id){
   }
 
   const previousDb=cloneDb();
+  const previousSubject=currentSubject;
 
   db.testPeriods=db.testPeriods.filter(x=>x.id!==id);
 
@@ -837,7 +839,15 @@ function deleteTestPeriod(id){
     db.activeRecordTestId=db.testPeriods[0]?.id||'';
   }
 
+  // 削除後の記録先テストで選択できる教科に合わせる
+  const allowedSubjects=subjectsForTest(getRecordTest());
+
+  if(!allowedSubjects.some(s=>s.id===currentSubject)){
+    currentSubject=allowedSubjects[0]?.id||'';
+  }
+
   if(!saveDbMutation(previousDb)){
+    currentSubject=previousSubject;
     renderReflectionList();
     renderRecordTestSelect();
     return;
@@ -857,6 +867,7 @@ function deleteTestPeriod(id){
 
   showToast('テスト日程を削除しました！');
 }
+
 
 
 /* 詳細表示から振り返り画面へ戻る */

@@ -2573,3 +2573,66 @@ body{
   }
 }
 
+
+/* ========================================
+   設定画面：左右2分割レイアウトの最終調整
+======================================== */
+
+.settings-layout{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(4,auto);
+  gap:14px;
+  align-items:stretch;
+}
+
+/* 左側：教科設定 */
+.settings-subject-card{
+  grid-column:1;
+  grid-row:1 / span 4;
+}
+
+/* 右側：上から優先順位順 */
+.settings-countdown-card{
+  grid-column:2;
+  grid-row:1;
+}
+
+.settings-sound-card{
+  grid-column:2;
+  grid-row:2;
+}
+
+.settings-data-card{
+  grid-column:2;
+  grid-row:3;
+}
+
+.settings-help-card{
+  grid-column:2;
+  grid-row:4;
+}
+
+/* どのカードも列幅からはみ出さない */
+.settings-card{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+
+/* iPad縦向き・スマートフォン */
+@media(max-width:900px){
+  .settings-layout{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto;
+  }
+
+  .settings-subject-card,
+  .settings-countdown-card,
+  .settings-sound-card,
+  .settings-data-card,
+  .settings-help-card{
+    grid-column:1;
+    grid-row:auto;
+  }
+}
